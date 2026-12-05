@@ -1,0 +1,16 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: milsabores-mysql
+    environment:
+      MYSQL_DATABASE: milsabores
+      MYSQL_USER: milsabores
+      MYSQL_PASSWORD: milsabores
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3306:3306"
+    volumes:
+      - milsabores-data:/var/lib/mysql
+
+volumes:
+  milsabores-data:
