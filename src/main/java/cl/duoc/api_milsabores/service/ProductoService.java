@@ -81,7 +81,8 @@ public class ProductoService {
         p.setDescripcion(r.descripcion().trim());
         p.setPrecio(r.precio());
         p.setImagenUrl(r.imagenUrl().trim());
-        p.setCategoria(categorias.buscar(r.categoriaId()));
+        p.setCategoria(categorias.buscarOpcional(r.categoriaId()).orElseThrow(
+                () -> ApiException.campoInvalido("categoriaId", "La categoría seleccionada no existe.")));
         if (r.activo() != null) {
             p.setActivo(r.activo());
         }

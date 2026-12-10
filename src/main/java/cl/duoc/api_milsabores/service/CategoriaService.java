@@ -60,6 +60,10 @@ public class CategoriaService {
         categorias.delete(categoria);
     }
 
+    public java.util.Optional<Categoria> buscarOpcional(Long id) {
+        return categorias.findById(id);
+    }
+
     public Categoria buscar(Long id) {
         return categorias.findById(id)
                 .orElseThrow(() -> ApiException.noEncontrado("No existe la categoría " + id + "."));

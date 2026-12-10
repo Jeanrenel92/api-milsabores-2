@@ -122,6 +122,24 @@ class ProductoControllerTest extends IntegracionTest {
     }
 
     @Test
+    void categoriaInexistenteSeInformaComoErrorDeCampo() throws Exception {
+        String admin = bearerAdmin();
+        String cuerpo = json("TC003", 1000, "https://example.com/a.png")
+                .replace("\"categoriaId\": " + tortas.getId(), "\"categoriaId\": 999999");
+        mvc.perform(post("/api/productos").header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(cuerpo))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores.categoriaId").value("La categoría seleccionada no existe."));
+
+        mvc.perform(put("/api/productos/TC001").header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(cuerpo.replace("TC003", "TC001")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores.categoriaId").value("La categoría seleccionada no existe."));
+    }
+
+    @Test
     void editarNoPermiteCambiarElCodigo() throws Exception {
         String admin = bearerAdmin();
         mvc.perform(put("/api/productos/TC001").header("Authorization", admin)
