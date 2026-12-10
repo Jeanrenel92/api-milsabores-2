@@ -21,6 +21,8 @@ class ErrorDuplicadoTest extends IntegracionTest {
 
         org.junit.jupiter.api.Assertions.assertEquals(HttpStatus.CONFLICT, r.getStatusCode());
         org.junit.jupiter.api.Assertions.assertEquals(
-                "Los datos entran en conflicto con un registro existente.", r.getBody().mensaje());
+                "La operación entra en conflicto con datos existentes.", r.getBody().mensaje());
+        String cuerpo = r.getBody().toString().toLowerCase();
+        org.junit.jupiter.api.Assertions.assertFalse(cuerpo.contains("insert") || cuerpo.contains("constraint"));
     }
 }

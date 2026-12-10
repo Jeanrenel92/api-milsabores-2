@@ -73,7 +73,7 @@ public class GlobalExceptionHandler {
     ResponseEntity<ApiError> manejarIntegridad(DataIntegrityViolationException ex) {
         log.warn("Violación de integridad de datos: {}", ex.getMostSpecificCause().getMessage());
         return responder(HttpStatus.CONFLICT,
-                "Los datos entran en conflicto con un registro existente.", Map.of());
+                "La operación entra en conflicto con datos existentes.", Map.of());
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
