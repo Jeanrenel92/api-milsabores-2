@@ -178,4 +178,19 @@ class PedidoControllerTest extends IntegracionTest {
         mvc.perform(delete("/api/pedidos/" + id).header("Authorization", cliente))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    void cambiarEstadoConValorInvalidoDa400() throws Exception {
+        int id = crearPedidoId(bearerCliente());
+        mvc.perform(patch("/api/pedidos/" + id + "/estado").header("Authorization", bearerAdmin())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"estado\": \"XYZ\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores.estado").exists());
+    }
+
+    @Test
+    void crearPedidoConCantidadDecimalDa400() throws Exception {
+        crearPedido(bearerCliente(), "{\"items\": [{\"codigo\": \"TC001\", \"cantidad\": 1.5}]}")
+                .andExpect(status().isBadRequest());
+    }
 }
