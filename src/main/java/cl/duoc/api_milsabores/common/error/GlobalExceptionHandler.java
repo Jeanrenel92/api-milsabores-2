@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -66,6 +67,13 @@ public class GlobalExceptionHandler {
                     : "El campo '" + campo + "' debe ser un número válido.";
         }
         return "El campo '" + campo + "' tiene un valor inválido.";
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    ResponseEntity<ApiError> manejarIntegridad(DataIntegrityViolationException ex) {
+        log.warn("Violación de integridad de datos: {}", ex.getMostSpecificCause().getMessage());
+        return responder(HttpStatus.CONFLICT,
+                "Los datos entran en conflicto con un registro existente.", Map.of());
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
