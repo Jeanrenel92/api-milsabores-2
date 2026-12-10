@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import tools.jackson.databind.exc.MismatchedInputException;
 
 /** Respuesta de error uniforme: { status, mensaje, errores, timestamp }. */
 @RestControllerAdvice
@@ -48,7 +49,23 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     ResponseEntity<ApiError> manejarJsonInvalido(HttpMessageNotReadableException ex) {
+        if (ex.getCause() instanceof MismatchedInputException causa && !causa.getPath().isEmpty()) {
+            String campo = causa.getPath().get(causa.getPath().size() - 1).getPropertyName();
+            if (campo != null) {
+                return responder(HttpStatus.BAD_REQUEST, "Hay datos inválidos en la solicitud.",
+                        Map.of(campo, mensajeDeTipo(campo, causa.getTargetType())));
+            }
+        }
         return responder(HttpStatus.BAD_REQUEST, "El cuerpo de la solicitud no es un JSON válido.", Map.of());
+    }
+
+    private static String mensajeDeTipo(String campo, Class<?> tipo) {
+        if (tipo != null && (Number.class.isAssignableFrom(tipo) || tipo.isPrimitive())) {
+            return "precio".equals(campo)
+                    ? "El precio debe ser un número entero."
+                    : "El campo '" + campo + "' debe ser un número válido.";
+        }
+        return "El campo '" + campo + "' tiene un valor inválido.";
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)

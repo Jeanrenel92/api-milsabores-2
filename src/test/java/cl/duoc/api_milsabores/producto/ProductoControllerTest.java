@@ -103,6 +103,25 @@ class ProductoControllerTest extends IntegracionTest {
     }
 
     @Test
+    void crearRechazaPrecioConDecimales() throws Exception {
+        String cuerpo = json("TC003", 1, "https://example.com/a.png").replace("\"precio\": 1,", "\"precio\": 10.5,");
+        mvc.perform(post("/api/productos").header("Authorization", bearerAdmin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(cuerpo))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores.precio").value("El precio debe ser un número entero."));
+    }
+
+    @Test
+    void jsonMalformadoMantieneMensajeGenerico() throws Exception {
+        mvc.perform(post("/api/productos").header("Authorization", bearerAdmin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"codigo\": "))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensaje").value("El cuerpo de la solicitud no es un JSON válido."));
+    }
+
+    @Test
     void editarNoPermiteCambiarElCodigo() throws Exception {
         String admin = bearerAdmin();
         mvc.perform(put("/api/productos/TC001").header("Authorization", admin)
