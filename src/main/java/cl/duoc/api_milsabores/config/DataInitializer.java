@@ -53,6 +53,8 @@ public class DataInitializer implements ApplicationRunner {
                 p.setDescripcion(semilla.descripcion());
                 p.setPrecio(semilla.precio());
                 p.setImagenUrl(semilla.imagenUrl());
+                p.setStock(semilla.stock());
+                p.setStockCritico(semilla.stockCritico());
                 p.setCategoria(categorias.findByNombreIgnoreCase(semilla.categoria()).orElseThrow());
                 productos.save(p);
             }

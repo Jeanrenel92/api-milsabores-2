@@ -31,6 +31,16 @@ class DataInitializerTest extends IntegracionTest {
     }
 
     @Test
+    void lasSemillasTraenStockConAlgunosBajosYAlMenosUnoAgotado() throws Exception {
+        initializer.run(null);
+
+        assertThat(productos.findAll()).allMatch(p -> p.getStock() != null && p.getStock() >= 0);
+        assertThat(productos.findAll()).anyMatch(p -> p.getStock() == 0);
+        assertThat(productos.findAll()).anyMatch(p -> p.isStockBajo() && p.getStock() > 0);
+        assertThat(productos.findAll()).anyMatch(p -> !p.isStockBajo());
+    }
+
+    @Test
     void noDuplicaDatosAlReiniciar() throws Exception {
         initializer.run(null);
         initializer.run(null);

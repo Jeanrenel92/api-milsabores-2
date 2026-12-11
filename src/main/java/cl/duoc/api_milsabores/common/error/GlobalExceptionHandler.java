@@ -62,9 +62,12 @@ public class GlobalExceptionHandler {
 
     private static String mensajeDeTipo(String campo, Class<?> tipo) {
         if (tipo != null && (Number.class.isAssignableFrom(tipo) || tipo.isPrimitive())) {
-            return "precio".equals(campo)
-                    ? "El precio debe ser un número entero."
-                    : "El campo '" + campo + "' debe ser un número válido.";
+            return switch (campo) {
+                case "precio" -> "El precio debe ser un número entero.";
+                case "stock" -> "El stock debe ser un número entero.";
+                case "stockCritico" -> "El stock crítico debe ser un número entero.";
+                default -> "El campo '" + campo + "' debe ser un número válido.";
+            };
         }
         return "El campo '" + campo + "' tiene un valor inválido.";
     }

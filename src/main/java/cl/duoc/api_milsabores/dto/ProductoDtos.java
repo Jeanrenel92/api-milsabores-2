@@ -5,6 +5,7 @@ import cl.duoc.api_milsabores.dto.CategoriaDtos.CategoriaResponse;
 import cl.duoc.api_milsabores.model.Producto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -32,6 +33,11 @@ public final class ProductoDtos {
             @NotBlank(message = "La imagen es obligatoria.")
             @Size(max = 500, message = "La URL de la imagen no puede superar los 500 caracteres.")
             @Pattern(regexp = Reglas.URL_REGEX, message = "La imagen debe ser una URL http(s).") String imagenUrl,
+            @Schema(example = "10", description = "Unidades disponibles, entero >= 0")
+            @NotNull(message = "El stock es obligatorio.")
+            @Min(value = 0, message = "El stock no puede ser negativo.") Integer stock,
+            @Schema(example = "3", description = "Opcional. Umbral de stock bajo, entero >= 0")
+            @Min(value = 0, message = "El stock crítico no puede ser negativo.") Integer stockCritico,
             @Schema(example = "1") @NotNull(message = "Selecciona una categoría.") Long categoriaId,
             @Schema(example = "true", description = "Opcional; por defecto true") Boolean activo) {
     }
@@ -42,12 +48,15 @@ public final class ProductoDtos {
             String descripcion,
             Integer precio,
             String imagenUrl,
+            Integer stock,
+            Integer stockCritico,
+            boolean stockBajo,
             boolean activo,
             CategoriaResponse categoria) {
 
         public static ProductoResponse from(Producto p) {
             return new ProductoResponse(p.getCodigo(), p.getNombre(), p.getDescripcion(), p.getPrecio(),
-                    p.getImagenUrl(), p.isActivo(), CategoriaResponse.from(p.getCategoria()));
+                    p.getImagenUrl(), p.getStock(), p.getStockCritico(), p.isStockBajo(), p.isActivo(), CategoriaResponse.from(p.getCategoria()));
         }
     }
 }

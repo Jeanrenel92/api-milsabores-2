@@ -114,6 +114,7 @@ public abstract class IntegracionTest {
         p.setImagenUrl("https://example.com/" + codigo + ".png");
         p.setCategoria(categoria);
         p.setActivo(activo);
+        p.setStock(100);
         return productos.save(p);
     }
 

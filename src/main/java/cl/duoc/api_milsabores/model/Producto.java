@@ -7,6 +7,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.ColumnDefault;
 
 @Entity
 @Table(name = "producto")
@@ -28,6 +29,15 @@ public class Producto {
 
     @Column(name = "imagen_url", nullable = false, length = 500)
     private String imagenUrl;
+
+    /** Unidades disponibles. El default de la columna permite agregarla a tablas con filas existentes. */
+    @ColumnDefault("0")
+    @Column(nullable = false)
+    private Integer stock = 0;
+
+    /** Umbral de alerta: stock <= stockCritico se considera bajo. Null = sin alerta. */
+    @Column(name = "stock_critico")
+    private Integer stockCritico;
 
     /** false = oculto en la tienda. */
     @Column(nullable = false)
@@ -53,6 +63,11 @@ public class Producto {
     public void setPrecio(Integer precio) { this.precio = precio; }
     public String getImagenUrl() { return imagenUrl; }
     public void setImagenUrl(String imagenUrl) { this.imagenUrl = imagenUrl; }
+    public Integer getStock() { return stock; }
+    public void setStock(Integer stock) { this.stock = stock; }
+    public Integer getStockCritico() { return stockCritico; }
+    public void setStockCritico(Integer stockCritico) { this.stockCritico = stockCritico; }
+    public boolean isStockBajo() { return stockCritico != null && stock <= stockCritico; }
     public boolean isActivo() { return activo; }
     public void setActivo(boolean activo) { this.activo = activo; }
     public Categoria getCategoria() { return categoria; }

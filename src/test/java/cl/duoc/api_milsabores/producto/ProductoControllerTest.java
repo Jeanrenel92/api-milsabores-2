@@ -29,7 +29,7 @@ class ProductoControllerTest extends IntegracionTest {
     private String json(String codigo, int precio, String imagen) {
         return """
                 {"codigo": "%s", "nombre": "Torta de Moka", "descripcion": "Bizcocho de café.",
-                 "precio": %d, "imagenUrl": "%s", "categoriaId": %d}
+                 "precio": %d, "stock": 10, "imagenUrl": "%s", "categoriaId": %d}
                 """.formatted(codigo, precio, imagen, tortas.getId());
     }
 
@@ -110,6 +110,65 @@ class ProductoControllerTest extends IntegracionTest {
                         .content(cuerpo))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errores.precio").value("El precio debe ser un número entero."));
+    }
+
+    @Test
+    void crearConStockYStockCriticoCalculaStockBajo() throws Exception {
+        String admin = bearerAdmin();
+        mvc.perform(post("/api/productos").header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json("TC003", 1000, "https://example.com/a.png")
+                                .replace("\"stock\": 10", "\"stock\": 3, \"stockCritico\": 5")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.stock").value(3))
+                .andExpect(jsonPath("$.stockCritico").value(5))
+                .andExpect(jsonPath("$.stockBajo").value(true));
+
+        mvc.perform(post("/api/productos").header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json("TC004", 1000, "https://example.com/a.png")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.stock").value(10))
+                .andExpect(jsonPath("$.stockCritico").doesNotExist())
+                .andExpect(jsonPath("$.stockBajo").value(false));
+    }
+
+    @Test
+    void stockEsObligatorioNoNegativoYEntero() throws Exception {
+        String admin = bearerAdmin();
+        String base = json("TC003", 1000, "https://example.com/a.png");
+        mvc.perform(post("/api/productos").header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(base.replace("\"stock\": 10,", "")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores.stock").value("El stock es obligatorio."));
+        mvc.perform(post("/api/productos").header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(base.replace("\"stock\": 10", "\"stock\": -1, \"stockCritico\": -2")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores.stock").value("El stock no puede ser negativo."))
+                .andExpect(jsonPath("$.errores.stockCritico").value("El stock crítico no puede ser negativo."));
+        mvc.perform(post("/api/productos").header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(base.replace("\"stock\": 10", "\"stock\": 2.5")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores.stock").value("El stock debe ser un número entero."));
+        mvc.perform(post("/api/productos").header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(base.replace("\"stock\": 10", "\"stock\": 1, \"stockCritico\": 1.5")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores.stockCritico").value("El stock crítico debe ser un número entero."));
+    }
+
+    @Test
+    void stockCriticoIgualAlStockCuentaComoBajo() throws Exception {
+        mvc.perform(put("/api/productos/TC001").header("Authorization", bearerAdmin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json("TC001", 45000, "https://example.com/a.png")
+                                .replace("\"stock\": 10", "\"stock\": 0, \"stockCritico\": 0")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stock").value(0))
+                .andExpect(jsonPath("$.stockBajo").value(true));
     }
 
     @Test
