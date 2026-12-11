@@ -3,6 +3,7 @@ package cl.duoc.api_milsabores.repository;
 import cl.duoc.api_milsabores.model.Producto;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -21,6 +22,19 @@ public interface ProductoRepository extends JpaRepository<Producto, String> {
     List<Producto> buscar(@Param("q") String q,
             @Param("categoriaId") Long categoriaId,
             @Param("incluirInactivos") boolean incluirInactivos);
+
+    /** Descuento atómico: solo actúa si alcanza el stock. Devuelve las filas afectadas (0 = no alcanzó). */
+    @Modifying(flushAutomatically = true)
+    @Query("update Producto p set p.stock = p.stock - :cantidad where p.codigo = :codigo and p.stock >= :cantidad")
+    int descontarStock(@Param("codigo") String codigo, @Param("cantidad") int cantidad);
+
+    @Modifying(flushAutomatically = true)
+    @Query("update Producto p set p.stock = p.stock + :cantidad where p.codigo = :codigo")
+    int reponerStock(@Param("codigo") String codigo, @Param("cantidad") int cantidad);
+
+    /** Stock actual leído directo de la BD (no del contexto de persistencia). */
+    @Query("select p.stock from Producto p where p.codigo = :codigo")
+    Integer stockActual(@Param("codigo") String codigo);
 
     boolean existsByCategoriaId(Long categoriaId);
 }

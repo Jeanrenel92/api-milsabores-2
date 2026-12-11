@@ -147,6 +147,94 @@ class PedidoControllerTest extends IntegracionTest {
                 .andExpect(status().isBadRequest());
     }
 
+    // ---------- Stock ----------
+
+    private int stockDe(String codigo) {
+        return productos.findById(codigo).orElseThrow().getStock();
+    }
+
+    private void fijarStock(String codigo, int stock) {
+        var p = productos.findById(codigo).orElseThrow();
+        p.setStock(stock);
+        productos.save(p);
+    }
+
+    @Test
+    void crearPedidoDescuentaElStock() throws Exception {
+        crearPedido(bearerCliente(), "{\"items\": [{\"codigo\": \"TC001\", \"cantidad\": 3}, "
+                + "{\"codigo\": \"TC002\", \"cantidad\": 1}]}").andExpect(status().isCreated());
+
+        org.assertj.core.api.Assertions.assertThat(stockDe("TC001")).isEqualTo(97);
+        org.assertj.core.api.Assertions.assertThat(stockDe("TC002")).isEqualTo(99);
+    }
+
+    @Test
+    void stockInsuficienteRechazaElPedidoSinCrearNadaNiDescontar() throws Exception {
+        fijarStock("TC002", 1);
+        crearPedido(bearerCliente(), "{\"items\": [{\"codigo\": \"TC001\", \"cantidad\": 2}, "
+                + "{\"codigo\": \"TC002\", \"cantidad\": 2}]}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores.items")
+                        .value("No hay stock suficiente de Producto TC002 (disponible: 1)."));
+
+        org.assertj.core.api.Assertions.assertThat(pedidos.count()).isZero();
+        org.assertj.core.api.Assertions.assertThat(stockDe("TC001")).isEqualTo(100);
+        org.assertj.core.api.Assertions.assertThat(stockDe("TC002")).isEqualTo(1);
+    }
+
+    @Test
+    void productoAgotadoNoSePuedeComprar() throws Exception {
+        fijarStock("TC001", 0);
+        crearPedido(bearerCliente(), UN_PRODUCTO)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores.items").value("No hay stock suficiente de Producto TC001 (disponible: 0)."));
+    }
+
+    @Test
+    void productoRepetidoSumaSusCantidadesAlValidarYDescontar() throws Exception {
+        fijarStock("TC001", 5);
+        String repetido = "{\"items\": [{\"codigo\": \"TC001\", \"cantidad\": 3}, "
+                + "{\"codigo\": \"tc001\", \"cantidad\": 3}]}";
+        crearPedido(bearerCliente(), repetido).andExpect(status().isBadRequest());
+        org.assertj.core.api.Assertions.assertThat(stockDe("TC001")).isEqualTo(5);
+
+        fijarStock("TC001", 6);
+        crearPedido(bearerCliente(), repetido).andExpect(status().isCreated());
+        org.assertj.core.api.Assertions.assertThat(stockDe("TC001")).isZero();
+    }
+
+    @Test
+    void cancelarDevuelveElStockPorPatchYPorDelete() throws Exception {
+        String admin = bearerAdmin();
+        int a = crearPedidoId(bearerCliente());
+        int b = crearPedidoId(bearerCliente());
+        org.assertj.core.api.Assertions.assertThat(stockDe("TC001")).isEqualTo(98);
+
+        mvc.perform(patch("/api/pedidos/" + a + "/estado").header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"estado\": \"CANCELADO\"}"))
+                .andExpect(status().isOk());
+        org.assertj.core.api.Assertions.assertThat(stockDe("TC001")).isEqualTo(99);
+
+        mvc.perform(delete("/api/pedidos/" + b).header("Authorization", admin)).andExpect(status().isOk());
+        org.assertj.core.api.Assertions.assertThat(stockDe("TC001")).isEqualTo(100);
+
+        // Cancelar de nuevo no devuelve stock otra vez.
+        mvc.perform(delete("/api/pedidos/" + b).header("Authorization", admin)).andExpect(status().isBadRequest());
+        org.assertj.core.api.Assertions.assertThat(stockDe("TC001")).isEqualTo(100);
+    }
+
+    @Test
+    void pagarOEntregarNoTocaElStock() throws Exception {
+        String admin = bearerAdmin();
+        int id = crearPedidoId(bearerCliente());
+        for (String estado : new String[] {"PAGADO", "ENTREGADO"}) {
+            mvc.perform(patch("/api/pedidos/" + id + "/estado").header("Authorization", admin)
+                            .contentType(MediaType.APPLICATION_JSON).content("{\"estado\": \"" + estado + "\"}"))
+                    .andExpect(status().isOk());
+            org.assertj.core.api.Assertions.assertThat(stockDe("TC001")).isEqualTo(99);
+        }
+    }
+
     // ---------- Estados ----------
 
     @Test

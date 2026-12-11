@@ -19,7 +19,7 @@ import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Pedidos: precios desde la BD y 10 % de descuento en el primer pedido. */
+/** Pedidos: precios desde la BD, 10 % de descuento en el primer pedido y control de stock. */
 @Service
 public class PedidoService {
 
@@ -56,6 +56,11 @@ public class PedidoService {
                     .filter(Producto::isActivo)
                     .orElseThrow(() -> ApiException.campoInvalido("items",
                             "El producto " + codigo + " no existe o no está disponible."));
+            // UPDATE condicional: seguro ante pedidos simultáneos; si falla, la transacción deshace todo.
+            if (productos.descontarStock(codigo, cantidad) == 0) {
+                throw ApiException.campoInvalido("items", "No hay stock suficiente de " + producto.getNombre()
+                        + " (disponible: " + productos.stockActual(codigo) + ").");
+            }
             pedido.agregarDetalle(new DetallePedido(producto, cantidad));
         });
 
@@ -100,6 +105,10 @@ public class PedidoService {
                     "No se puede pasar un pedido de " + pedido.getEstado() + " a " + nuevo + ".");
         }
         pedido.setEstado(nuevo);
+        if (nuevo == EstadoPedido.CANCELADO) {
+            // Solo se llega desde PENDIENTE (ver puedePasarA), así que el stock se devuelve una vez.
+            pedido.getDetalles().forEach(d -> productos.reponerStock(d.getProducto().getCodigo(), d.getCantidad()));
+        }
         return PedidoResponse.from(pedido);
     }
 
