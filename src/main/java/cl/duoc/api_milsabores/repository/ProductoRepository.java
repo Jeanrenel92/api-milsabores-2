@@ -23,6 +23,12 @@ public interface ProductoRepository extends JpaRepository<Producto, String> {
             @Param("categoriaId") Long categoriaId,
             @Param("incluirInactivos") boolean incluirInactivos);
 
+    /*
+     * Estas dos consultas cambian el stock directo en la BD, sin pasar por la entidad.
+     * No llamar a producto.setStock(...) en la misma transacción: al hacer flush,
+     * Hibernate escribiría el valor viejo de la entidad y anularía el descuento.
+     */
+
     /** Descuento atómico: solo actúa si alcanza el stock. Devuelve las filas afectadas (0 = no alcanzó). */
     @Modifying(flushAutomatically = true)
     @Query("update Producto p set p.stock = p.stock - :cantidad where p.codigo = :codigo and p.stock >= :cantidad")
