@@ -60,7 +60,7 @@ public class SecurityConfig {
         return http.build();
     }
 
-    /** Claim "rol" → autoridad ROLE_ADMIN / ROLE_CLIENTE. */
+    /** Claim "rol" → autoridad ROLE_ADMIN / ROLE_VENDEDOR / ROLE_CLIENTE. */
     @Bean
     JwtAuthenticationConverter jwtAuthenticationConverter() {
         JwtGrantedAuthoritiesConverter roles = new JwtGrantedAuthoritiesConverter();

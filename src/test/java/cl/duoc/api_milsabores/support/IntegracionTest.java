@@ -34,6 +34,7 @@ public abstract class IntegracionTest {
 
     protected static final String CLAVE = "clave1";
     protected static final String CORREO_ADMIN = "admin@duoc.cl";
+    protected static final String CORREO_VENDEDOR = "vendedor@duoc.cl";
     protected static final String CORREO_CLIENTE = "cliente@gmail.com";
     protected static final String REGION = "Región Metropolitana de Santiago";
     protected static final String COMUNA = "Santiago";
@@ -93,6 +94,10 @@ public abstract class IntegracionTest {
         return crearUsuario(CORREO_ADMIN, "11111111-1", Rol.ADMIN);
     }
 
+    protected Usuario crearVendedor() {
+        return crearUsuario(CORREO_VENDEDOR, "12.345.678-5", Rol.VENDEDOR);
+    }
+
     protected Usuario crearCliente() {
         return crearUsuario(CORREO_CLIENTE, "19.011.022-2", Rol.CLIENTE);
     }
@@ -132,6 +137,10 @@ public abstract class IntegracionTest {
 
     protected String bearerAdmin() throws Exception {
         return bearer(CORREO_ADMIN);
+    }
+
+    protected String bearerVendedor() throws Exception {
+        return bearer(CORREO_VENDEDOR);
     }
 
     protected String bearerCliente() throws Exception {

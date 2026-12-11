@@ -29,5 +29,5 @@ public record UsuarioRequest(
         @Schema(example = "Santiago") @NotBlank(message = "Debes seleccionar una comuna.") String comuna,
         @Schema(example = "Av. Siempre Viva 123") @NotBlank(message = "La dirección es obligatoria.")
         @Size(max = 300, message = "La dirección no puede superar los 300 caracteres.") String direccion,
-        @Schema(example = "CLIENTE") @NotNull(message = "El rol es obligatorio.") Rol rol) {
+        @Schema(example = "VENDEDOR", description = "ADMIN, VENDEDOR o CLIENTE") @NotNull(message = "El rol es obligatorio.") Rol rol) {
 }

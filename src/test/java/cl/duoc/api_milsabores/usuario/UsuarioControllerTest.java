@@ -69,6 +69,39 @@ class UsuarioControllerTest extends IntegracionTest {
     }
 
     @Test
+    void adminCreaYEditaUnVendedor() throws Exception {
+        String creado = mvc.perform(post("/api/usuarios").header("Authorization", bearerAdmin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(usuarioJson("1000005-K", "vende@duoc.cl", "clave1", "VENDEDOR")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.rol").value("VENDEDOR"))
+                .andReturn().getResponse().getContentAsString();
+        Number id = com.jayway.jsonpath.JsonPath.read(creado, "$.id");
+
+        mvc.perform(put("/api/usuarios/" + id).header("Authorization", bearerAdmin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(usuarioJson("1000005-K", "vende@duoc.cl", "", "CLIENTE")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rol").value("CLIENTE"));
+    }
+
+    @Test
+    void elTokenDelVendedorLlevaSuRol() throws Exception {
+        crearVendedor();
+        mvc.perform(get("/api/usuarios/me").header("Authorization", bearerVendedor()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rol").value("VENDEDOR"));
+    }
+
+    @Test
+    void rolInexistenteSeRechaza() throws Exception {
+        mvc.perform(post("/api/usuarios").header("Authorization", bearerAdmin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(usuarioJson("1000005-K", "x@duoc.cl", "clave1", "SUPERUSUARIO")))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void crearUsuarioExigeContrasena() throws Exception {
         mvc.perform(post("/api/usuarios").header("Authorization", bearerAdmin())
                         .contentType(MediaType.APPLICATION_JSON)

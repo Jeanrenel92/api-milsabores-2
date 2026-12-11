@@ -11,6 +11,8 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.time.LocalDate;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "usuario")
@@ -47,7 +49,9 @@ public class Usuario {
     @Column(nullable = false, length = 300)
     private String direccion;
 
+    // VARCHAR (no ENUM nativo de MySQL) para poder sumar roles sin migrar la columna.
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(nullable = false, length = 10)
     private Rol rol;
 
