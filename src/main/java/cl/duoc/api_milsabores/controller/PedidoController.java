@@ -52,16 +52,16 @@ public class PedidoController {
     }
 
     @GetMapping
-    @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Todos los pedidos", description = "Filtro opcional por estado. Solo ADMIN.")
+    @PreAuthorize("hasAnyRole('ADMIN', 'VENDEDOR')")
+    @Operation(summary = "Todos los pedidos", description = "Filtro opcional por estado. Solo ADMIN o VENDEDOR.")
     public List<PedidoResponse> todos(@RequestParam(required = false) EstadoPedido estado) {
         return service.todos(estado);
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Obtener un pedido", description = "Un cliente solo puede ver sus propios pedidos.")
+    @Operation(summary = "Obtener un pedido", description = "Un cliente solo puede ver sus propios pedidos; ADMIN y VENDEDOR ven cualquiera.")
     public PedidoResponse obtener(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
-        return service.obtener(id, usuarioId(jwt), "ADMIN".equals(jwt.getClaimAsString("rol")));
+        return service.obtener(id, usuarioId(jwt), esPersonal(jwt));
     }
 
     @PatchMapping("/{id}/estado")
@@ -76,6 +76,11 @@ public class PedidoController {
     @Operation(summary = "Cancelar pedido", description = "Solo pedidos PENDIENTES. El pedido queda guardado como CANCELADO. Solo ADMIN.")
     public PedidoResponse cancelar(@PathVariable Long id) {
         return service.cancelar(id);
+    }
+
+    private static boolean esPersonal(Jwt jwt) {
+        String rol = jwt.getClaimAsString("rol");
+        return "ADMIN".equals(rol) || "VENDEDOR".equals(rol);
     }
 
     private static Long usuarioId(Jwt jwt) {

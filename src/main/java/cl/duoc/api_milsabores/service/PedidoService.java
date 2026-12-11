@@ -82,11 +82,11 @@ public class PedidoService {
         return lista.stream().map(PedidoResponse::from).toList();
     }
 
-    /** Un cliente solo ve sus pedidos; un ADMIN ve cualquiera. */
+    /** Un cliente solo ve sus pedidos; ADMIN y VENDEDOR ven cualquiera. */
     @Transactional(readOnly = true)
-    public PedidoResponse obtener(Long id, Long actorId, boolean esAdmin) {
+    public PedidoResponse obtener(Long id, Long actorId, boolean veTodos) {
         Pedido pedido = buscar(id);
-        if (!esAdmin && !pedido.getUsuario().getId().equals(actorId)) {
+        if (!veTodos && !pedido.getUsuario().getId().equals(actorId)) {
             throw ApiException.noEncontrado("No existe el pedido " + id + ".");
         }
         return PedidoResponse.from(pedido);

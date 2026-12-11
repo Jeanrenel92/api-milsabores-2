@@ -38,14 +38,15 @@ public class ProductoController {
 
     @GetMapping
     @Operation(summary = "Listar productos", description = "Sin sesión muestra solo productos activos. "
-            + "incluirInactivos=true requiere ADMIN.")
+            + "incluirInactivos=true requiere ADMIN o VENDEDOR.")
     public List<ProductoResponse> listar(
             @Parameter(description = "Texto en nombre, código o descripción") @RequestParam(required = false) String q,
             @Parameter(description = "Id de categoría") @RequestParam(required = false) Long categoriaId,
             @RequestParam(defaultValue = "false") boolean incluirInactivos,
             Authentication auth) {
-        if (incluirInactivos && !esAdmin(auth)) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "Solo un administrador puede ver productos inactivos.");
+        if (incluirInactivos && !puedeVerInactivos(auth)) {
+            throw new ApiException(HttpStatus.FORBIDDEN,
+                    "Solo un administrador o vendedor puede ver productos inactivos.");
         }
         return service.listar(q, categoriaId, incluirInactivos);
     }
@@ -53,7 +54,7 @@ public class ProductoController {
     @GetMapping("/{codigo}")
     @Operation(summary = "Obtener un producto")
     public ProductoResponse obtener(@PathVariable String codigo, Authentication auth) {
-        return service.obtener(codigo, esAdmin(auth));
+        return service.obtener(codigo, puedeVerInactivos(auth));
     }
 
     @PostMapping
@@ -82,8 +83,8 @@ public class ProductoController {
                 .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
-    private static boolean esAdmin(Authentication auth) {
+    private static boolean puedeVerInactivos(Authentication auth) {
         return auth != null && auth.getAuthorities().stream()
-                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()) || "ROLE_VENDEDOR".equals(a.getAuthority()));
     }
 }
